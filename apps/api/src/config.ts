@@ -1,0 +1,2 @@
+import 'dotenv/config'; import {z} from 'zod';
+export const env=z.object({DATABASE_URL:z.string().min(1),JWT_SECRET:z.string().min(32),JWT_EXPIRES_IN:z.string().default('1h'),REFRESH_TOKEN_DAYS:z.coerce.number().int().positive().default(30),API_PORT:z.coerce.number().default(4000),WEB_ORIGIN:z.string().default('http://localhost:3000'),LINE_CHANNEL_ID:z.string().optional(),LINE_CHANNEL_ACCESS_TOKEN:z.string().optional(),LINE_CHANNEL_SECRET:z.string().optional()}).parse(process.env);

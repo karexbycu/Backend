@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum UserStatus {
+ ACTIVE
+ INACTIVE
+ SUSPENDED
+}
+enum SyncStatus {
+ PENDING
+ SYNCED
+ FAILED
+ REMOVED
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  lineUserId String @unique
+  firstName String?
+  lastName String?
+  displayName String?
+  pictureUrl String?
+  email String?
+  phoneNumber String?
+  primaryRoleId String? @db.Uuid
+  primaryRole Role? @relation("PrimaryRole", fields: [primaryRoleId], references: [id], onDelete: SetNull)
+  status UserStatus @default(ACTIVE)
+  registeredAt DateTime? @default(now())
+  lastLoginAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  roles UserRole[]
+  syncLogs RichMenuSyncLog[]
+  targetAuditLogs AuditLog[] @relation("AuditTarget")
+  actorAuditLogs AuditLog[] @relation("AuditActor")
+  refreshTokens RefreshToken[]
+  providerListings ProviderListing[]
+  listingApplications ListingApplication[]
+  @@index([status])
+  @@index([primaryRoleId])
+}
+enum ListingStatus {
+ DRAFT
+ PUBLISHED
+ CLOSED
+}
+model ProviderListing {
+ id String @id @default(uuid()) @db.Uuid
+ providerId String @db.Uuid
+ title String @db.VarChar(160)
+ description String @db.VarChar(4000)
+ contactPhone String? @db.VarChar(30)
+ status ListingStatus @default(DRAFT)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ provider User @relation(fields: [providerId], references: [id], onDelete: Cascade)
+ applications ListingApplication[]
+ @@index([providerId, createdAt])
+ @@index([status, createdAt])
+}
+model ListingApplication {
+ id String @id @default(uuid()) @db.Uuid
+ listingId String @db.Uuid
+ applicantId String @db.Uuid
+ message String? @db.VarChar(2000)
+ createdAt DateTime @default(now())
+ listing ProviderListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+ applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+ @@unique([listingId, applicantId])
+ @@index([listingId, createdAt])
+ @@index([applicantId, createdAt])
+}
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String?
+  richMenuId String? @db.Uuid
+  richMenu RichMenu? @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users UserRole[]
+  primaryUsers User[] @relation("PrimaryRole")
+  permissions RolePermission[]
+  @@index([isActive])
+}
+model UserRole {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  assignedBy String?
+  assignedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@unique([userId, roleId])
+  @@index([roleId])
+}
+model Permission {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String?
+  isActive Boolean @default(true)
+  roles RolePermission[]
+}
+model RolePermission {
+  id String @id @default(uuid()) @db.Uuid
+  roleId String @db.Uuid
+  permissionId String @db.Uuid
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+}
+model RichMenu {
+  id String @id @default(uuid()) @db.Uuid
+  lineRichMenuId String? @unique
+  name String
+  description String?
+  isDefault Boolean @default(false)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  roles Role[]
+  syncLogs RichMenuSyncLog[]
+  @@index([isDefault, isActive])
+}
+model RichMenuSyncLog {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  richMenuId String? @db.Uuid
+  status SyncStatus @default(PENDING)
+  retryCount Int @default(0)
+  errorMessage String?
+  syncedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  richMenu RichMenu? @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
+  @@index([userId, createdAt])
+  @@index([status])
+}
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @db.Uuid
+  targetUserId String? @db.Uuid
+  action String
+  oldValue Json?
+  newValue Json?
+  createdAt DateTime @default(now())
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  @@index([actorId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([action])
+}
+model RefreshToken {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
