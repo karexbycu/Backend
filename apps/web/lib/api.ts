@@ -1,2 +1,0 @@
-export class ApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
-export async function request(path: string, body: unknown) { const r = await fetch(`/api/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const p = await r.json(); if (!r.ok) throw new ApiError(p.message ?? 'Request failed', r.status); return p; }

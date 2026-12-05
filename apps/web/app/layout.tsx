@@ -1,1 +1,0 @@
-import type { Metadata } from 'next'; import './style.css'; export const metadata: Metadata = { title: 'ลงทะเบียน LINE OA', description: 'ลงทะเบียนสมาชิก LINE Official Account' }; export default function RootLayout({ children }: { children: React.ReactNode }) { return <html lang="th"><body>{children}</body></html>; }
