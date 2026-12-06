@@ -10,6 +10,7 @@
                     "db:migrate":  "prisma migrate deploy",
                     "db:migrate:dev":  "prisma migrate dev",
                     "db:seed":  "tsx prisma/seed.ts",
+                    "test:domain-api":  "tsx scripts/test-domain-api.ts",
                     "db:test-users":  "tsx prisma/test-users.ts create",
                     "db:test-users:delete":  "tsx prisma/test-users.ts delete",
                     "db:test-users:verify":  "tsx prisma/test-users.ts verify",

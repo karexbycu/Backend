@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: line_oa_dev
       POSTGRES_USER: line_oa_dev
-      POSTGRES_PASSWORD: REPLACE_WITH_LOCAL_DEV_PASSWORD
+      POSTGRES_PASSWORD: 294de0053fdf460e8bfef4ac9b5a4cd44fe762381dd242fc989b55eb0e0137ea
     ports:
       - "127.0.0.1:5433:5432"
     volumes:

@@ -1,170 +1,518 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
+
 enum UserStatus {
- ACTIVE
- INACTIVE
- SUSPENDED
+  ACTIVE
+  INACTIVE
+  SUSPENDED
 }
+
 enum SyncStatus {
- PENDING
- SYNCED
- FAILED
- REMOVED
+  PENDING
+  SYNCED
+  FAILED
+  REMOVED
 }
+
 model User {
-  id String @id @default(uuid()) @db.Uuid
-  lineUserId String @unique
-  firstName String?
-  lastName String?
-  displayName String?
-  pictureUrl String?
-  email String?
-  phoneNumber String?
-  primaryRoleId String? @db.Uuid
-  primaryRole Role? @relation("PrimaryRole", fields: [primaryRoleId], references: [id], onDelete: SetNull)
-  status UserStatus @default(ACTIVE)
-  registeredAt DateTime? @default(now())
-  lastLoginAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  roles UserRole[]
-  syncLogs RichMenuSyncLog[]
-  targetAuditLogs AuditLog[] @relation("AuditTarget")
-  actorAuditLogs AuditLog[] @relation("AuditActor")
-  refreshTokens RefreshToken[]
-  providerListings ProviderListing[]
+  id                  String               @id @default(uuid()) @db.Uuid
+  lineUserId          String               @unique
+  username            String?              @unique
+  firstName           String?
+  lastName            String?
+  displayName         String?
+  pictureUrl          String?
+  email               String?
+  phoneNumber         String?
+  primaryRoleId       String?              @db.Uuid
+  primaryRole         Role?                @relation("PrimaryRole", fields: [primaryRoleId], references: [id], onDelete: SetNull)
+  status              UserStatus           @default(ACTIVE)
+  registeredAt        DateTime?            @default(now())
+  lastLoginAt         DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  roles               UserRole[]
+  syncLogs            RichMenuSyncLog[]
+  targetAuditLogs     AuditLog[]           @relation("AuditTarget")
+  actorAuditLogs      AuditLog[]           @relation("AuditActor")
+  refreshTokens       RefreshToken[]
+  providerListings    ProviderListing[]
   listingApplications ListingApplication[]
+  caregiver           Caregiver?
+  guardian            Guardian?
+  institution         Institution?
+  chatQueries         ChatQuery[]
+
   @@index([status])
   @@index([primaryRoleId])
 }
+
 enum ListingStatus {
- DRAFT
- PUBLISHED
- CLOSED
+  DRAFT
+  PUBLISHED
+  CLOSED
 }
+
 model ProviderListing {
- id String @id @default(uuid()) @db.Uuid
- providerId String @db.Uuid
- title String @db.VarChar(160)
- description String @db.VarChar(4000)
- contactPhone String? @db.VarChar(30)
- status ListingStatus @default(DRAFT)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- provider User @relation(fields: [providerId], references: [id], onDelete: Cascade)
- applications ListingApplication[]
- @@index([providerId, createdAt])
- @@index([status, createdAt])
+  id           String               @id @default(uuid()) @db.Uuid
+  providerId   String               @db.Uuid
+  title        String               @db.VarChar(160)
+  description  String               @db.VarChar(4000)
+  contactPhone String?              @db.VarChar(30)
+  status       ListingStatus        @default(DRAFT)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  provider     User                 @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  applications ListingApplication[]
+
+  @@index([providerId, createdAt])
+  @@index([status, createdAt])
 }
+
 model ListingApplication {
- id String @id @default(uuid()) @db.Uuid
- listingId String @db.Uuid
- applicantId String @db.Uuid
- message String? @db.VarChar(2000)
- createdAt DateTime @default(now())
- listing ProviderListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
- applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
- @@unique([listingId, applicantId])
- @@index([listingId, createdAt])
- @@index([applicantId, createdAt])
+  id          String          @id @default(uuid()) @db.Uuid
+  listingId   String          @db.Uuid
+  applicantId String          @db.Uuid
+  message     String?         @db.VarChar(2000)
+  createdAt   DateTime        @default(now())
+  listing     ProviderListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  applicant   User            @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, applicantId])
+  @@index([listingId, createdAt])
+  @@index([applicantId, createdAt])
 }
+
 model Role {
-  id String @id @default(uuid()) @db.Uuid
-  code String @unique
-  name String
-  description String?
-  richMenuId String? @db.Uuid
-  richMenu RichMenu? @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
-  isActive Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  users UserRole[]
-  primaryUsers User[] @relation("PrimaryRole")
-  permissions RolePermission[]
+  id           String           @id @default(uuid()) @db.Uuid
+  code         String           @unique
+  name         String
+  description  String?
+  richMenuId   String?          @db.Uuid
+  richMenu     RichMenu?        @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  users        UserRole[]
+  primaryUsers User[]           @relation("PrimaryRole")
+  permissions  RolePermission[]
+
   @@index([isActive])
 }
+
 model UserRole {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  roleId String @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  roleId     String   @db.Uuid
   assignedBy String?
   assignedAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
   @@unique([userId, roleId])
   @@index([roleId])
 }
+
 model Permission {
-  id String @id @default(uuid()) @db.Uuid
-  code String @unique
-  name String
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  name        String
   description String?
-  isActive Boolean @default(true)
-  roles RolePermission[]
+  isActive    Boolean          @default(true)
+  roles       RolePermission[]
 }
+
 model RolePermission {
-  id String @id @default(uuid()) @db.Uuid
-  roleId String @db.Uuid
-  permissionId String @db.Uuid
-  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
   @@unique([roleId, permissionId])
   @@index([permissionId])
 }
+
 model RichMenu {
-  id String @id @default(uuid()) @db.Uuid
-  lineRichMenuId String? @unique
-  name String
-  description String?
-  isDefault Boolean @default(false)
-  isActive Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  roles Role[]
-  syncLogs RichMenuSyncLog[]
+  id             String            @id @default(uuid()) @db.Uuid
+  lineRichMenuId String?           @unique
+  name           String
+  description    String?
+  isDefault      Boolean           @default(false)
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  roles          Role[]
+  syncLogs       RichMenuSyncLog[]
+
   @@index([isDefault, isActive])
 }
+
 model RichMenuSyncLog {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  richMenuId String? @db.Uuid
-  status SyncStatus @default(PENDING)
-  retryCount Int @default(0)
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @db.Uuid
+  richMenuId   String?    @db.Uuid
+  status       SyncStatus @default(PENDING)
+  retryCount   Int        @default(0)
   errorMessage String?
-  syncedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  richMenu RichMenu? @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
+  syncedAt     DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  richMenu     RichMenu?  @relation(fields: [richMenuId], references: [id], onDelete: SetNull)
+
   @@index([userId, createdAt])
   @@index([status])
 }
+
 model AuditLog {
-  id String @id @default(uuid()) @db.Uuid
-  actorId String? @db.Uuid
-  targetUserId String? @db.Uuid
-  action String
-  oldValue Json?
-  newValue Json?
-  createdAt DateTime @default(now())
-  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  id           String   @id @default(uuid()) @db.Uuid
+  actorId      String?  @db.Uuid
+  targetUserId String?  @db.Uuid
+  action       String
+  oldValue     Json?
+  newValue     Json?
+  createdAt    DateTime @default(now())
+  actor        User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  targetUser   User?    @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
   @@index([actorId, createdAt])
   @@index([targetUserId, createdAt])
   @@index([action])
 }
+
 model RefreshToken {
-  id String @id @default(uuid()) @db.Uuid
-  tokenHash String @unique
-  userId String @db.Uuid
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, expiresAt])
+}
+
+// ER Diagram V3 domain models. Existing LINE OA identity and authorization
+// models remain in place; profile and care-matching records are added alongside.
+model Caregiver {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  userId             String                  @unique @db.Uuid
+  alias              String?
+  tel                String?                 @db.VarChar(30)
+  experienceYears    Int?
+  address            String?
+  height             Decimal?                @db.Decimal(6, 2)
+  weight             Decimal?                @db.Decimal(6, 2)
+  gender             String?                 @db.VarChar(30)
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certifications     Certification[]
+  guarantors         Guarantors[]
+  skills             Skills[]
+  workSchedules      WorkSchedule[]
+  transcripts        Transcript[]
+  matchingDetails    MatchingRequestDetail[]
+  questions          CaregiverQuestion[]
+  confirmedContracts Contract[]
+  media              Media[]
+}
+
+model Guardian {
+  id       String    @id @default(uuid()) @db.Uuid
+  userId   String    @unique @db.Uuid
+  tel      String?   @db.VarChar(30)
+  alias    String?
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patients Patient[]
+  client   Client?
+  receipts Receipt[]
+}
+
+model Institution {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @unique @db.Uuid
+  institutionName     String
+  institutionType     String?
+  address             String?
+  tel                 String?   @db.VarChar(30)
+  licenseNumber       String?
+  certificationNeeded String?
+  skillsNeeded        String?
+  workTypeNeeded      String?
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patients            Patient[]
+  client              Client?
+  receipts            Receipt[]
+}
+
+model Client {
+  id            String       @id @default(uuid()) @db.Uuid
+  guardianId    String       @unique @db.Uuid
+  institutionId String?      @unique @db.Uuid
+  guardian      Guardian     @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  contracts     Contract[]
+}
+
+model Patient {
+  id               String            @id @default(uuid()) @db.Uuid
+  guardianId       String            @db.Uuid
+  institutionId    String?           @db.Uuid
+  alias            String?
+  gender           String?           @db.VarChar(30)
+  weight           Decimal?          @db.Decimal(6, 2)
+  height           Decimal?          @db.Decimal(6, 2)
+  careLocation     String?
+  guardian         Guardian          @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  institution      Institution?      @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  needs            PatientNeed[]
+  diseases         Disease[]
+  matchingRequests MatchingRequest[]
+  questions        PatientQuestion[]
+
+  @@index([guardianId])
+  @@index([institutionId])
+}
+
+model School {
+  id             String          @id @default(uuid()) @db.Uuid
+  schoolName     String
+  certifications Certification[]
+}
+
+model Certification {
+  id              String     @id @default(uuid()) @db.Uuid
+  certificateType String?
+  picturePath     String?
+  certificateDate DateTime?
+  caregiverId     String?    @db.Uuid
+  schoolId        String?    @db.Uuid
+  caregiver       Caregiver? @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  school          School?    @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  @@index([caregiverId])
+  @@index([schoolId])
+}
+
+model Guarantors {
+  id           String    @id @default(uuid()) @db.Uuid
+  caregiverId  String    @db.Uuid
+  relationship String?
+  fullname     String
+  tel          String?   @db.VarChar(30)
+  caregiver    Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+
+  @@index([caregiverId])
+}
+
+model Category {
+  id           String  @id @default(uuid()) @db.Uuid
+  categoryName String
+  media        Media[]
+}
+
+model Disease {
+  id          String  @id @default(uuid()) @db.Uuid
+  diseaseName String
+  patientId   String  @db.Uuid
+  patient     Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+model Skills {
+  id              String                  @id @default(uuid()) @db.Uuid
+  skillName       String
+  caregiverId     String                  @db.Uuid
+  caregiver       Caregiver               @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  matchingDetails MatchingRequestDetail[]
+}
+
+model WorkSchedule {
+  id              String                  @id @default(uuid()) @db.Uuid
+  timeActive      String?
+  dayActive       String?
+  scheduleStatus  String?
+  caregiverId     String                  @db.Uuid
+  caregiver       Caregiver               @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  matchingDetails MatchingRequestDetail[]
+}
+
+model MatchingRequest {
+  id          String                  @id @default(uuid()) @db.Uuid
+  patientId   String                  @db.Uuid
+  matchScore  Decimal?                @db.Decimal(8, 3)
+  matchStatus String?
+  patient     Patient                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  details     MatchingRequestDetail[]
+  contract    Contract?
+
+  @@index([patientId])
+}
+
+model MatchingRequestDetail {
+  id                  String             @id @default(uuid()) @db.Uuid
+  matchingRequestId   String             @db.Uuid
+  caregiverId         String             @db.Uuid
+  patientNeedId       String?            @db.Uuid
+  skillId             String?            @db.Uuid
+  workScheduleId      String?            @db.Uuid
+  patientQuestionId   String?            @db.Uuid
+  caregiverQuestionId String?            @db.Uuid
+  matchingRequest     MatchingRequest    @relation(fields: [matchingRequestId], references: [id], onDelete: Cascade)
+  caregiver           Caregiver          @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  patientNeed         PatientNeed?       @relation(fields: [patientNeedId], references: [id], onDelete: SetNull)
+  skill               Skills?            @relation(fields: [skillId], references: [id], onDelete: SetNull)
+  workSchedule        WorkSchedule?      @relation(fields: [workScheduleId], references: [id], onDelete: SetNull)
+  patientQuestion     PatientQuestion?   @relation(fields: [patientQuestionId], references: [id], onDelete: SetNull)
+  caregiverQuestion   CaregiverQuestion? @relation(fields: [caregiverQuestionId], references: [id], onDelete: SetNull)
+
+  @@index([matchingRequestId])
+  @@index([caregiverId])
+}
+
+model PatientNeed {
+  id              String                  @id @default(uuid()) @db.Uuid
+  patientId       String                  @db.Uuid
+  mandatoryLevel  String?
+  optionService   String?
+  needStatus      String?
+  scheduleRequest String?
+  patient         Patient                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  matchingDetails MatchingRequestDetail[]
+
+  @@index([patientId])
+}
+
+model PatientQuestion {
+  id              String                  @id @default(uuid()) @db.Uuid
+  patientId       String                  @db.Uuid
+  patientQuestion String
+  patientChoice   String?
+  patient         Patient                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  matchingDetails MatchingRequestDetail[]
+
+  @@index([patientId])
+}
+
+model CaregiverQuestion {
+  id                String                  @id @default(uuid()) @db.Uuid
+  caregiverId       String                  @db.Uuid
+  caregiverQuestion String
+  caregiverChoice   String?
+  caregiver         Caregiver               @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  matchingDetails   MatchingRequestDetail[]
+
+  @@index([caregiverId])
+}
+
+model Engagement {
+  id              String   @id @default(uuid()) @db.Uuid
+  completePercent Decimal? @db.Decimal(5, 2)
+  views           Int      @default(0)
+  mediaId         String?  @unique @db.Uuid
+  media           Media?   @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+}
+
+model Contract {
+  id                String          @id @default(uuid()) @db.Uuid
+  matchingRequestId String          @unique @db.Uuid
+  clientId          String          @db.Uuid
+  caregiverId       String?         @db.Uuid
+  workDate          DateTime?
+  status            String?
+  duration          String?
+  wagePerDay        Decimal?        @db.Decimal(10, 2)
+  address           String?
+  matchingRequest   MatchingRequest @relation(fields: [matchingRequestId], references: [id], onDelete: Cascade)
+  client            Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  caregiver         Caregiver?      @relation(fields: [caregiverId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+}
+
+model Payment {
+  id            String    @id @default(uuid()) @db.Uuid
+  amount        Decimal?  @db.Decimal(12, 2)
+  paymentStatus String?
+  receipts      Receipt[]
+}
+
+model Receipt {
+  id            String      @id @default(uuid()) @db.Uuid
+  guardianId    String      @db.Uuid
+  institutionId String      @db.Uuid
+  paymentId     String      @db.Uuid
+  serviceFee    Decimal?    @db.Decimal(10, 2)
+  dateStart     DateTime?
+  dateEnd       DateTime?
+  guardian      Guardian    @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  payment       Payment     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([guardianId])
+  @@index([institutionId])
+  @@index([paymentId])
+}
+
+model Media {
+  id          String      @id @default(uuid()) @db.Uuid
+  mediaName   String
+  duration    Int?
+  caregiverId String      @db.Uuid
+  categoryId  String      @db.Uuid
+  templateId  String?     @unique @db.Uuid
+  caregiver   Caregiver   @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  template    Templates?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  engagement  Engagement?
+
+  @@index([caregiverId])
+  @@index([categoryId])
+}
+
+model Templates {
+  id           String  @id @default(uuid()) @db.Uuid
+  templateName String
+  fileLocation String?
+  media        Media?
+}
+
+model Transcript {
+  id           String             @id @default(uuid()) @db.Uuid
+  caregiverId  String             @db.Uuid
+  gpa          Decimal?           @db.Decimal(4, 2)
+  totalCredit  Decimal?           @db.Decimal(8, 2)
+  academicYear String?
+  academyName  String?
+  caregiver    Caregiver          @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  details      TranscriptDetail[]
+
+  @@index([caregiverId])
+}
+
+model TranscriptDetail {
+  id           String     @id @default(uuid()) @db.Uuid
+  transcriptId String     @db.Uuid
+  subjectName  String
+  grade        String?
+  credit       Decimal?   @db.Decimal(6, 2)
+  transcript   Transcript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+
+  @@index([transcriptId])
+}
+
+model ChatQuery {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @db.Uuid
+  chatText String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -23,9 +23,12 @@ The API listens on `API_PORT` (4100 in `.env.dev.example`). Set `WEB_ORIGIN` to 
 
 For test-account safety checks and fixtures, see [data testing](docs/DATA_TEST.md). For LINE channel, webhook, and database setup details, see [backend setup](docs/SETUP.md).
 
+ER Diagram V3 resources and their authenticated REST endpoints are documented in [ER API](docs/ER_API.md).
+
 ## Scripts
 
 - `npm run build` / `npm start`: compile and run the API.
 - `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`: Prisma setup.
+- `npm run test:domain-api`: verify authentication across ER routes and category CRUD against the configured dev API/database.
 - `npm run db:test-users[:verify|:delete]`: manage the dedicated development fixtures; read the safety guide first.
 - `npm run dev:switch-role -- <LINE_USER_ID> CUSTOMER|PROVIDER`: change a test account's primary role after configuring the dev database.

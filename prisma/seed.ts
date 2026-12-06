@@ -14,6 +14,7 @@ async function main() {
     ['listings.manage.own', 'Manage own provider listings'],
     ['providers.read', 'Read registered providers'],
     ['listings.apply', 'Apply to published listings'],
+    ['domain.manage', 'Manage ER Diagram V3 domain records'],
   ] as const;
   const permissionIds = new Map<string, string>();
 
@@ -31,8 +32,8 @@ async function main() {
     ['CUSTOMER', 'Customer', ['profile.read', 'listings.apply']],
     ['PROVIDER', 'Service provider', ['profile.read', 'listings.manage.own']],
     ['STAFF', 'Staff', ['profile.read', 'users.read', 'providers.read']],
-    ['ADMIN', 'Administrator', ['profile.read', 'users.read', 'users.manage', 'roles.manage', 'roles.assign', 'richmenus.manage', 'providers.read']],
-    ['SUPER_ADMIN', 'Super administrator', ['profile.read', 'users.read', 'users.manage', 'roles.manage', 'roles.assign', 'richmenus.manage', 'providers.read']],
+    ['ADMIN', 'Administrator', ['profile.read', 'users.read', 'users.manage', 'roles.manage', 'roles.assign', 'richmenus.manage', 'providers.read', 'domain.manage']],
+    ['SUPER_ADMIN', 'Super administrator', ['profile.read', 'users.read', 'users.manage', 'roles.manage', 'roles.assign', 'richmenus.manage', 'providers.read', 'domain.manage']],
   ] as const;
 
   for (const [code, name, permissions] of roles) {
