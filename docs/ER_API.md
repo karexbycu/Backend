@@ -19,6 +19,8 @@ Responses use `{ "success": true, "data": ... }`; lists return `items`, `total`,
 | `caregivers` | Caregiver |
 | `guardians` | Guardian |
 | `institutions` | Institution |
+| `institution-providers` | InstitutionProvider (care facility, provider side) |
+| `institution-clients` | InstitutionClient (care facility, customer side) |
 | `clients` | Client |
 | `patients` | Patient |
 | `schools` | School |

@@ -242,13 +242,35 @@ model Institution {
   address             String?
   tel                 String?   @db.VarChar(30)
   licenseNumber       String?
-  certificationNeeded String?
-  skillsNeeded        String?
-  workTypeNeeded      String?
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerProfile     InstitutionProvider?
+  clientProfile       InstitutionClient?
   patients            Patient[]
   client              Client?
   receipts            Receipt[]
+}
+
+// Data a care facility gives when it registers as a service PROVIDER.
+model InstitutionProvider {
+  id              String      @id @default(uuid()) @db.Uuid
+  institutionId   String      @unique @db.Uuid
+  servicesOffered String?
+  capacity        Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+}
+
+// Data a care facility gives when it registers as a service CUSTOMER (hires caregivers).
+model InstitutionClient {
+  id                  String      @id @default(uuid()) @db.Uuid
+  institutionId       String      @unique @db.Uuid
+  certificationNeeded String?
+  skillsNeeded        String?
+  workTypeNeeded      String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  institution         Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 }
 
 model Client {
