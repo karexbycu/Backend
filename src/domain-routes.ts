@@ -7,7 +7,9 @@ type EntitySpec = { path: string; delegate: string; fields: string[] };
 const entities: EntitySpec[] = [
   { path: 'caregivers', delegate: 'caregiver', fields: ['userId', 'alias', 'tel', 'experienceYears', 'address', 'height', 'weight', 'gender'] },
   { path: 'guardians', delegate: 'guardian', fields: ['userId', 'tel', 'alias'] },
-  { path: 'institutions', delegate: 'institution', fields: ['userId', 'institutionName', 'institutionType', 'address', 'tel', 'licenseNumber', 'certificationNeeded', 'skillsNeeded', 'workTypeNeeded'] },
+  { path: 'institutions', delegate: 'institution', fields: ['userId', 'institutionName', 'institutionType', 'address', 'tel', 'licenseNumber'] },
+  { path: 'institution-providers', delegate: 'institutionProvider', fields: ['institutionId', 'servicesOffered', 'capacity'] },
+  { path: 'institution-clients', delegate: 'institutionClient', fields: ['institutionId', 'certificationNeeded', 'skillsNeeded', 'workTypeNeeded'] },
   { path: 'clients', delegate: 'client', fields: ['guardianId', 'institutionId'] },
   { path: 'patients', delegate: 'patient', fields: ['guardianId', 'institutionId', 'alias', 'gender', 'weight', 'height', 'careLocation'] },
   { path: 'schools', delegate: 'school', fields: ['schoolName'] },

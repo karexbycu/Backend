@@ -14,7 +14,9 @@
                     "db:test-users":  "tsx prisma/test-users.ts create",
                     "db:test-users:delete":  "tsx prisma/test-users.ts delete",
                     "db:test-users:verify":  "tsx prisma/test-users.ts verify",
-                    "dev:switch-role":  "tsx prisma/switch-role.ts"
+                    "dev:switch-role":  "tsx prisma/switch-role.ts",
+                    "test:registration":  "tsx scripts/test-registration.ts",
+                    "dev:reset-registration":  "tsx prisma/reset-registration.ts"
                 },
     "prisma":  {
                    "seed":  "tsx prisma/seed.ts"
