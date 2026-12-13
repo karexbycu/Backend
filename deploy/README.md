@@ -21,7 +21,7 @@
 ```bash
 mkdir -p ~/karex && cd ~/karex
 git clone https://github.com/karexbycu/Frontend.git Frontend
-git clone -b feature/post-registration-richmenus https://github.com/karexbycu/Backend.git Backend
+git clone https://github.com/karexbycu/Backend.git Backend
 ```
 
 ต้องได้ `~/karex/Frontend` และ `~/karex/Backend` อยู่ข้างกัน ชุด deploy อยู่ใน `~/karex/Backend/deploy`
