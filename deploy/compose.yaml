@@ -1,0 +1,162 @@
+# KareX: web (Next.js) + api (Express) + db (PostgreSQL)
+# ใช้คู่กับไฟล์ env เสมอ:  docker compose --env-file .env.dev ...   หรือ   --env-file .env.prod
+# ชื่อ project มาจาก COMPOSE_PROJECT_NAME ใน env ทำให้ DEV/PROD แยก container, image, network และ volume กัน
+
+x-common: &common
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-database-url: &database-url postgresql://${POSTGRES_USER:?ต้องกำหนด}:${POSTGRES_PASSWORD:?ต้องกำหนด}@db:5432/${POSTGRES_DB:?ต้องกำหนด}?schema=public
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?ต้องกำหนด}
+      POSTGRES_USER: ${POSTGRES_USER:?ต้องกำหนด}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ต้องกำหนด}
+    # ไม่มี ports: โดยตั้งใจ ฐานข้อมูลเข้าถึงได้จากเครือข่ายภายในเท่านั้น
+    volumes:
+      - pg19_data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      # ตรวจผ่าน TCP เพราะตอนสร้างฐานข้อมูลครั้งแรก Postgres ชั่วคราวรับเฉพาะ unix socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # รันครั้งเดียวแล้วจบ: รอ db พร้อม -> prisma migrate deploy
+  migrate:
+    <<: *common
+    image: ${COMPOSE_PROJECT_NAME:?ต้องกำหนด}-tools
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: tools
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ไม่เริ่มเองกับ "up" ต้องสั่ง:  docker compose --env-file <env> run --rm seed
+  seed:
+    <<: *common
+    # ใช้ image เดียวกับ migrate เพื่อให้ได้โค้ดชุดล่าสุดเสมอ
+    image: ${COMPOSE_PROJECT_NAME:?ต้องกำหนด}-tools
+    pull_policy: never
+    profiles: [seed]
+    command: ["npm", "run", "db:seed"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+      BOOTSTRAP_ADMIN_LINE_USER_IDS: ${BOOTSTRAP_ADMIN_LINE_USER_IDS:-}
+    networks: [data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # ไม่เริ่มเองกับ "up" คำสั่งนี้สร้าง rich menu บน LINE OA จริงตาม token ใน env
+  richmenu:
+    <<: *common
+    image: ${COMPOSE_PROJECT_NAME:?ต้องกำหนด}-tools
+    pull_policy: never
+    profiles: [richmenu]
+    command: ["npm", "run", "richmenu:create"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+      LIFF_ID: ${LIFF_ID:-}
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:-}
+    volumes:
+      # สคริปต์อ่านรูปจาก ../../docs/richmenu ซึ่งใน container คือ /docs/richmenu
+      - ../../docs/richmenu:/docs/richmenu:ro
+    networks: [data, app]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    <<: *common
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: "4000"
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?ต้องกำหนด}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+      WEB_ORIGIN: ${WEB_ORIGIN:?ต้องกำหนด}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      LIFF_ID: ${LIFF_ID:-}
+      LINE_CHANNEL_ID: ${LINE_CHANNEL_ID:-}
+      LINE_CHANNEL_SECRET: ${LINE_CHANNEL_SECRET:-}
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:-}
+    networks: [data, app]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    <<: *common
+    build:
+      context: ../../Frontend
+      dockerfile: ../Backend/deploy/frontend.Dockerfile
+      args:
+        # ทั้งสองค่าถูกฝังตอน build: เปลี่ยนแล้วต้อง build web ใหม่ การ restart ไม่พอ
+        NEXT_PUBLIC_LIFF_ID: ${LIFF_ID:-}
+        API_BASE_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_BASE_URL: http://api:4000
+    ports:
+      # ผูกกับ loopback ให้ reverse proxy บนเครื่องเดียวกันเท่านั้นที่เข้าถึงได้
+      - "127.0.0.1:${WEB_PORT:?ต้องกำหนด}:3000"
+    networks: [app]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+networks:
+  data:
+    internal: true
+  app:
+
+volumes:
+  pg19_data:

@@ -1,0 +1,8 @@
+# ส่งเข้า build เฉพาะที่ใช้ ไฟล์ .env จึงไม่มีทางติดเข้า image
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!prisma
+!src
+!scripts

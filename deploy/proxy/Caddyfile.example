@@ -1,0 +1,5 @@
+# แทน app.example.com ด้วยโดเมนจริง Caddy ขอและต่ออายุใบรับรอง HTTPS ให้เอง
+# ไม่ rewrite path และไม่แตะ body/header จึงใช้กับ LINE webhook ได้
+app.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
