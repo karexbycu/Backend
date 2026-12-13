@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: line-oa-dev-postgres
     restart: unless-stopped
     environment:
@@ -10,7 +10,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - line_oa_dev_postgres_data:/var/lib/postgresql/data
+      - line_oa_dev_pg19_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U line_oa_dev -d line_oa_dev"]
       interval: 5s
@@ -18,4 +18,4 @@ services:
       retries: 10
 
 volumes:
-  line_oa_dev_postgres_data:
+  line_oa_dev_pg19_data:

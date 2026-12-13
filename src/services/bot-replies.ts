@@ -50,10 +50,28 @@ function matches(input: string, keyword: string): boolean {
 
 const rules: Array<{keywords: string[]; reply: (registered: boolean) => string}> = [
   {keywords: ['สมัคร', 'ลงทะเบียน', 'register', 'signup'], reply: registered => registered ? 'คุณสมัครสมาชิกไว้แล้วครับ ใช้งานผ่านเมนูด้านล่างได้เลย' : registerLinks()},
-  {keywords: ['ช่วยเหลือ', 'help', 'เมนู', 'menu', '?'], reply: () => helpText()},
+  {keywords: ['ช่วยเหลือ', 'ถาม-ตอบ', 'ถามตอบ', 'faq', 'help', 'เมนู', 'menu', '?'], reply: () => helpText()},
   {keywords: ['สวัสดี', 'หวัดดี', 'hello', 'hi'], reply: () => 'สวัสดีครับ 😊 พิมพ์ "ช่วยเหลือ" เพื่อดูสิ่งที่บอทช่วยได้'},
   {keywords: ['ขอบคุณ', 'thank'], reply: () => 'ยินดีครับ 🙏'},
 ];
+
+// Rich menu buttons whose page isn't built yet send a postback "menu=<key>".
+const comingSoon: Record<string, string> = {
+  'caregiver.jobs': 'งานของฉัน', 'caregiver.schedule': 'เวลาว่างรับงาน', 'caregiver.documents': 'เอกสาร & สถานะตรวจสอบ',
+  'caregiver.learning': 'คลังความรู้', 'caregiver.profile': 'โปรไฟล์',
+  'facility.requests': 'คำขอ & ลูกค้า', 'facility.services': 'บริการ & จำนวนรับ', 'facility.license': 'ใบอนุญาต & สถานะตรวจสอบ',
+  'facility.info': 'ข้อมูลสถานบริบาล', 'facility.patients': 'ผู้ป่วยในความดูแล',
+  'customer.find': 'หาผู้ดูแล', 'customer.patients': 'ข้อมูลผู้ป่วย', 'customer.contracts': 'การจ้างของฉัน',
+  'customer.payments': 'ชำระเงิน & ใบเสร็จ', 'customer.profile': 'โปรไฟล์',
+};
+
+export function buildPostbackReply(data: string | undefined, registered: boolean): TextMessage[] {
+  const key = new URLSearchParams(data ?? '').get('menu') ?? '';
+  if (!registered) return [text(`กรุณาสมัครสมาชิกก่อนใช้งานเมนูนี้ครับ\n\n${registerLinks()}`)];
+  const label = comingSoon[key];
+  if (!label) return [text('เมนูนี้ยังไม่พร้อมใช้งานครับ พิมพ์ "ช่วยเหลือ" เพื่อดูสิ่งที่บอทช่วยได้')];
+  return [text(`🚧 เมนู "${label}" กำลังพัฒนาครับ\nจะเปิดให้ใช้งานเร็ว ๆ นี้`)];
+}
 
 export function buildReply(message: {type?: string; text?: string}, registered: boolean): TextMessage[] {
   if (message.type !== 'text' || !message.text) return [text('ตอนนี้บอทตอบได้เฉพาะข้อความตัวอักษรครับ พิมพ์ "ช่วยเหลือ" เพื่อดูสิ่งที่ทำได้')];

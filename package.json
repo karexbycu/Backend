@@ -16,7 +16,8 @@
                     "db:test-users:verify":  "tsx prisma/test-users.ts verify",
                     "dev:switch-role":  "tsx prisma/switch-role.ts",
                     "test:registration":  "tsx scripts/test-registration.ts",
-                    "dev:reset-registration":  "tsx prisma/reset-registration.ts"
+                    "dev:reset-registration":  "tsx prisma/reset-registration.ts",
+                    "richmenu:create":  "tsx scripts/richmenu-create.ts"
                 },
     "prisma":  {
                    "seed":  "tsx prisma/seed.ts"
