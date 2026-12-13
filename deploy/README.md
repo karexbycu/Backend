@@ -11,8 +11,10 @@
 - ลำดับเริ่ม: `db` พร้อม → `migrate` สำเร็จ → `api` พร้อม → `web` ถ้า migration ล้มเหลว API จะไม่เริ่ม
 - ข้อมูลอยู่ใน volume `karex-dev_pg19_data` หรือ `karex-prod_pg19_data`
 
-> **ยังไม่ได้ทดสอบรัน:** PostgreSQL 19, คำสั่ง `richmenu` และตำแหน่งไฟล์ใน `Backend/deploy`
-> ชุดก่อนหน้า (PostgreSQL 16) ทดสอบผ่านแล้ว ให้ทำขั้นที่ 4 ให้ครบก่อนเปิดใช้งานจริง
+> ทดสอบ build, migrate, seed, เว็บ และ API กับ PostgreSQL 19 บน Docker Desktop แล้ว
+> **ยังไม่ได้ทดสอบ:** VM จริง, HTTPS ด้วยโดเมนจริง, การเชื่อมต่อ LINE จริง และการสร้างเมนูด้วยคำสั่ง `richmenu`
+
+Dockerfile ของเว็บอยู่ใน repo Frontend ส่วนไฟล์ deploy อื่นอยู่ในโฟลเดอร์นี้ เวลาอัปเดตให้ `git pull` ทั้งสอง repo
 
 ## 1. ดึงโค้ด
 

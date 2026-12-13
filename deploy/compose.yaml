@@ -129,8 +129,8 @@ services:
   web:
     <<: *common
     build:
+      # ใช้ Dockerfile ที่อยู่ใน repo Frontend
       context: ../../Frontend
-      dockerfile: ../Backend/deploy/frontend.Dockerfile
       args:
         # ทั้งสองค่าถูกฝังตอน build: เปลี่ยนแล้วต้อง build web ใหม่ การ restart ไม่พอ
         NEXT_PUBLIC_LIFF_ID: ${LIFF_ID:-}
